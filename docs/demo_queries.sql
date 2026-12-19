@@ -36,10 +36,13 @@ where batch_id=:'demo_batch_id' and dataset=:'demo_dataset' and case_id=:demo_ca
 select * from silver.stg_labels
 where batch_id=:'demo_batch_id' and dataset=:'demo_dataset' and case_id=:demo_case_id;
 
-\echo '7. Person rows: num_group1=0 is the applicant'
-select num_group1,income,birth_date,employment_start
+\echo '7. Person rows and the applicant group registered for this feature version'
+select num_group1,income,birth_date,employment_start,
+       num_group1=(definition->'parameters'->>'applicant_group_id')::int as is_applicant
 from silver.stg_person
+cross join ops.feature_definitions d
 where batch_id=:'demo_batch_id' and dataset=:'demo_dataset' and case_id=:demo_case_id
+  and d.feature_version=:'demo_feature_version'
 order by num_group1 limit 8;
 
 \echo '8. Previous applications: an event can be before or after the decision'

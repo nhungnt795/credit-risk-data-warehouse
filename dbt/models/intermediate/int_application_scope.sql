@@ -6,7 +6,7 @@ with ranked as (
  join {{ source('ops','ingestion_batches') }} b using(batch_id,dataset)
  {% if var('batch_id') %} where a.batch_id = {{ literal(var('batch_id')) }} {% endif %}
 )
-select a.batch_id, a.dataset, a.case_id, a.date_decision, a.week_num
+select a.batch_id, a.dataset, a.case_id, a.date_decision, a.week_num, a.source_available_at
 from ranked a
 where rn=1
 {% if existing and not flags.FULL_REFRESH and not var('force_rebuild') %}

@@ -15,6 +15,8 @@ def main():
     metadata = json.loads((model_dir / "metadata.json").read_text())
     metrics = json.loads((model_dir / "metrics.json").read_text())
     quality = json.loads((OUTPUT_DIR / "quality" / f"{batch}.json").read_text())
+    if batch != metadata["training_batch_id"] or quality["feature_version"] != metadata["feature_version"]:
+        raise ValueError("Publish only a training batch and its matching model version")
     dbt = json.loads(
         (OUTPUT_DIR / "dbt" / batch / metadata["feature_version"] / "run_results.json").read_text()
     )
@@ -73,6 +75,7 @@ def main():
         "## Chất lượng và bộ lọc thời gian",
         "",
         f"- Gold: {quality['rows']:,} / expected {quality['expected_rows']:,}; null gate PASS.",
+        f"- Hồ sơ có ít nhất một mốc sẵn có phải giả định: {quality['availability']['assumed_rows']:,}.",
         f"- Cảnh báo null cao: {', '.join(quality['warnings']) or 'không có theo ngưỡng cấu hình'}.",
         "",
         "| Nguồn lịch sử | Quan sát | Đủ điều kiện | Bị loại | Availability thiếu |",

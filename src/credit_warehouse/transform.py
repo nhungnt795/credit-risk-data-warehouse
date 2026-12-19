@@ -185,6 +185,9 @@ def quality(batch_id: str, feature_version=None):
                 applications_with_history=int((frame["bureau_contract_count"] > 0).sum()),
             ),
         )
+    if frame["availability_assumed"].isna().any():
+        raise ValueError("Missing availability metadata in feature mart")
+    assumed = int(frame["availability_assumed"].sum())
     report = dict(
         batch_id=batch_id,
         feature_version=feature_version,
@@ -195,7 +198,7 @@ def quality(batch_id: str, feature_version=None):
         warnings=[name for name, rate in rates.items() if rate >= config["warn_null_rate"]],
         failures=failures,
         temporal_filters=lineage,
-        availability_note="Public snapshots lack true availability timestamps; assumptions remain.",
+        availability=dict(assumed_rows=assumed, timestamped_rows=len(frame) - assumed),
     )
     write_json(OUTPUT_DIR / f"quality/{batch_id}.json", report)
     if failures:

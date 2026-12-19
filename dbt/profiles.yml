@@ -9,5 +9,5 @@ credit_warehouse:
       password: "{{ env_var('DBT_PASSWORD') }}"
       dbname: "{{ env_var('DBT_DATABASE') }}"
       schema: gold
-      threads: 2
-      connect_timeout: 15
+      threads: "{{ env_var('DBT_THREADS', '2') | int }}"
+      connect_timeout: "{{ env_var('DBT_CONNECT_TIMEOUT', '15') | int }}"

@@ -1,4 +1,4 @@
-version: v2
+version: v3
 features:
   - {name: credit_amount, source: static, description: 'Số tiền đề nghị vay, theo thang biến đổi A của nguồn'}
   - {name: annuity, source: static, description: 'Khoản trả định kỳ của hồ sơ, thang A'}
@@ -9,8 +9,8 @@ features:
   - {name: internal_max_dpd_12m, source: static, description: 'DPD lớn nhất 12 tháng từ snapshot, thang P'}
   - {name: internal_late_installment_count, source: static, description: 'Số kỳ trả trễ ít nhất một ngày theo snapshot'}
   - {name: internal_total_paid, source: static, description: 'Tổng đã thanh toán nội bộ, thang A'}
-  - {name: applicant_income, source: person, description: 'Thu nhập nghề nghiệp chính của num_group1=0, thang A'}
-  - {name: applicant_age_years, source: person, description: 'Số ngày từ ngày sinh đến quyết định / 365.25, ngoài 18–100 thành null'}
+  - {name: applicant_income, source: person, description: 'Thu nhập của người vay chính theo applicant_group_id, thang A'}
+  - {name: applicant_age_years, source: person, description: 'Số ngày từ ngày sinh đến quyết định chia cho days_per_year, ngoài khoảng age_min đến age_max thành null'}
   - {name: employment_tenure_days, source: person, description: 'Số ngày làm việc đến quyết định; ngày bắt đầu tương lai thành null'}
   - {name: person_count, source: person, description: 'Số bản ghi người quan sát được trong hồ sơ'}
   - {name: annuity_income_ratio, source: derived, description: 'Annuity / thu nhập dương; proxy theo thang biến đổi, không phải DTI thực'}

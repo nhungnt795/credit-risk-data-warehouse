@@ -1,4 +1,4 @@
-# All operational choices and business thresholds live here, not in Python.
+# Pipeline defaults. Connection and scheduler settings come from the environment.
 io:
   umask: '0002'
   directory_mode: '2775'
@@ -9,7 +9,8 @@ ingestion:
   chunk_rows: 50000
   datasets: [train, test]
 features:
-  version: v2
+  version: v3
+  applicant_group_id: 0
   lookback_days: 365
   days_per_year: 365.25
   age_min: 18
@@ -38,5 +39,7 @@ scoring:
   risk_labels: [low, moderate, high, very_high]
   # Illustrative bands, not lending approval or calibrated PD thresholds.
 dashboard:
+  recent_runs: 5
+  coefficient_limit: 15
   title: Credit Risk Warehouse
   subtitle: Temporal features · Data quality · Out-of-time baseline

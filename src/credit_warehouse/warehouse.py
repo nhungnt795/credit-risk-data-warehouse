@@ -119,6 +119,7 @@ def load(batch_id: str, bronze_dir: Path | None = None):
                 copy.write_row((batch_id, dataset, case))
         for name, spec in contracts().items():
             columns = ["batch_id", "dataset", *spec["columns"], "source_available_at"]
+            availability = spec.get("availability_column", "source_available_at")
             statement = sql.SQL("copy bronze.{} ({}) from stdin").format(
                 sql.Identifier(name), sql.SQL(",").join(map(sql.Identifier, columns))
             )
@@ -127,7 +128,7 @@ def load(batch_id: str, bronze_dir: Path | None = None):
                 with conn.cursor().copy(statement) as copy:
                     for row in csv.DictReader(handle):
                         values = [row.get(raw) or None for raw in spec["columns"].values()]
-                        copy.write_row([batch_id, dataset, *values, row.get("source_available_at") or None])
+                        copy.write_row([batch_id, dataset, *values, row.get(availability) or None])
                         n += 1
             if n != manifest["groups"][name]["rows"]:
                 raise ValueError(f"Row count differs from manifest in {name}")

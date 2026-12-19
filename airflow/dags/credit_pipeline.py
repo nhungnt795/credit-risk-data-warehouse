@@ -17,6 +17,10 @@ from airflow.models.param import Param
 from airflow.operators.bash import BashOperator
 
 RETRY_SECONDS = int(os.environ["PIPELINE_RETRY_SECONDS"])
+RETRIES = int(os.environ["PIPELINE_RETRIES"])
+MAX_ACTIVE_RUNS = int(os.environ["PIPELINE_MAX_ACTIVE_RUNS"])
+if RETRIES < 0 or RETRY_SECONDS < 0 or MAX_ACTIVE_RUNS < 1:
+    raise ValueError("Invalid pipeline retry or concurrency settings")
 START = pendulum.parse(os.environ["REPLAY_START_DATE"], tz="UTC")
 PYTHON = os.environ["PIPELINE_PYTHON"]
 
@@ -28,8 +32,8 @@ def task(dag, task_id, arguments, env):
         bash_command=f'set -euo pipefail; exec "{PYTHON}" -m credit_warehouse.cli {arguments}',
         env=env,
         append_env=True,
-        cwd="/app",
-        retries=2,
+        cwd=os.environ.get("PROJECT_ROOT"),
+        retries=RETRIES,
         retry_delay=timedelta(seconds=RETRY_SECONDS),
     )
 
@@ -37,7 +41,7 @@ def task(dag, task_id, arguments, env):
 COMMON = dict(
     start_date=START,
     catchup=False,
-    max_active_runs=1,
+    max_active_runs=MAX_ACTIVE_RUNS,
     default_args={"owner": "data-engineering"},
     render_template_as_native_obj=False,
 )

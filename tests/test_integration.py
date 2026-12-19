@@ -9,9 +9,11 @@ from datetime import date, timedelta
 
 import pandas as pd
 import pytest
+import yaml
 from psycopg.errors import UniqueViolation
 
 from credit_warehouse import modeling, reporting, transform
+from credit_warehouse import settings as config_module
 from credit_warehouse.ingest import ingest
 from credit_warehouse.settings import connect, contracts, settings, sha256, write_json
 from credit_warehouse.warehouse import load
@@ -108,7 +110,8 @@ def make_source(root):
         frame.to_csv(directory / spec["pattern"].format(dataset="train").replace("*", "0"), index=False)
 
 
-def test_end_to_end_temporal_grain_idempotency_and_correction(tmp_path, monkeypatch):
+@pytest.fixture(autouse=True)
+def isolated_warehouse(tmp_path, monkeypatch):
     with connect() as conn:
         if not conn.info.dbname.endswith(("_test", "_ci")):
             pytest.fail("Refusing destructive integration test outside a *_test / *_ci database")
@@ -119,6 +122,11 @@ def test_end_to_end_temporal_grain_idempotency_and_correction(tmp_path, monkeypa
     output = tmp_path / "outputs"
     for module in [transform, modeling, reporting]:
         monkeypatch.setattr(module, "OUTPUT_DIR", output)
+    return output
+
+
+def test_end_to_end_temporal_grain_idempotency_and_correction(tmp_path, monkeypatch, isolated_warehouse):
+    output = isolated_warehouse
     raw, bronze = tmp_path / "raw", tmp_path / "bronze"
     make_source(raw)
     batch = "fixture-a"
@@ -129,7 +137,8 @@ def test_end_to_end_temporal_grain_idempotency_and_correction(tmp_path, monkeypa
     before = sha256(export_dir / "features.csv")
     frame, manifest = transform.read_export(export_dir)
     assert len(frame) == 240
-    assert len(manifest["features"]) == 30
+    assert manifest["features"] == [f["name"] for f in config_module.features()]
+    assert frame.availability_assumed.all()
     assert (frame.previous_application_count == 2).all()  # future + late arrival excluded
     assert (frame.previous_credit_amount_sum == 300).all()
     assert (frame.bureau_contract_count == 2).all()  # two slots, no join multiplication
@@ -255,3 +264,72 @@ def test_end_to_end_temporal_grain_idempotency_and_correction(tmp_path, monkeypa
             ).fetchone()[0]
             == 0
         )
+
+
+def test_renamed_sources_and_per_case_availability(tmp_path, monkeypatch, isolated_warehouse):
+    raw, bronze = tmp_path / "raw", tmp_path / "bronze"
+    make_source(raw)
+    config = tmp_path / "config"
+    shutil.copytree(config_module.CONFIG_DIR, config)
+    monkeypatch.setattr(config_module, "CONFIG_DIR", config)
+    monkeypatch.setattr(transform, "CONFIG_DIR", config)
+    monkeypatch.setenv("FEATURE_VERSION", "alternate")
+    specs = contracts()
+    missing = {"base": 0, "static": 1, "person": 2, "previous": 3, "bureau": 4}
+    for name, spec in specs.items():
+        path = next((raw / "train").glob(spec["pattern"].format(dataset="train")))
+        df = pd.read_csv(path)
+        if name != "base":
+            df = df[df.case_id != 6].copy()  # No contributing history is not a missing timestamp.
+        if name == "person":
+            df.loc[df.num_group1 == 1, spec["columns"]["income"]] = 2500
+        if "source_available_at" not in df:
+            df["source_available_at"] = None
+        df["source_available_at"] = df.source_available_at.fillna("2019-12-31T12:00:00Z")
+        df.loc[df.case_id == missing[name], "source_available_at"] = None
+        if name == "previous":
+            # Future application rejected by SQL, so its missing timestamp must not affect case 5.
+            df.loc[(df.case_id == 5) & (df.num_group1 == 2), "source_available_at"] = None
+        aliases = {"case_id": f"{name}_id"}
+        if name == "base":
+            aliases.update(week_num="OBS_WEEK", date_decision="decided_on", target="outcome")
+        rename = {spec["columns"][key]: value for key, value in aliases.items()}
+        spec["columns"].update(aliases)
+        spec["availability_column"] = "published_at"
+        df.rename(columns={**rename, "source_available_at": "published_at"}).to_csv(path, index=False)
+    project = settings()
+    project["features"]["applicant_group_id"] = 1
+    project["dashboard"]["recent_runs"] = 1
+    dictionary = {"features": config_module.features()[:-1]}
+    for file, value in [("project", project), ("sources", specs), ("features", dictionary)]:
+        (config / f"{file}.yml").write_text(yaml.safe_dump(value), encoding="utf-8")
+    batch = "renamed"
+    ingest(batch, sample_size=0, start="2020-01-01", end="2020-06-30", raw_dir=raw, bronze_dir=bronze)
+    load(batch, bronze)
+    transform.build(batch)
+    export = transform.export(batch)
+    frame, manifest = transform.read_export(export)
+    assert frame.loc[frame.availability_assumed, "case_id"].tolist() == sorted(missing.values())
+    assert frame.loc[frame.case_id != 6, "applicant_income"].eq(2500).all()
+    assert frame.loc[frame.case_id == 6, "person_count"].item() == 0
+    assert frame.loc[frame.case_id == 5, "previous_application_count"].item() == 2
+    assert len(manifest["features"]) == len(dictionary["features"])
+    modeling.train(export, "custom-model")
+    modeling.score(export, "custom-model")
+    with connect() as conn:
+        conn.execute(
+            "insert into ops.pipeline_runs(run_id,batch_id,status,stage) "
+            "values ('a','renamed','success','complete'),('b','renamed','success','complete')"
+        )
+    report = reporting.report(batch, "custom-model")
+    payload = json.loads((report.parent / "dashboard_data.json").read_text())
+    assert payload["quality"]["availability"] == {
+        "assumed_rows": len(missing), "timestamped_rows": len(frame) - len(missing)
+    }
+    assert payload["quality"]["feature_count"] == len(dictionary["features"])
+    assert len(payload["runs"]) == project["dashboard"]["recent_runs"]
+    assert "30 feature</h2>" not in report.read_text()
+    specs["base"]["columns"]["week_num"] = "different_week"
+    (config / "sources.yml").write_text(yaml.safe_dump(specs))
+    with pytest.raises(ValueError, match="mapping changed"):
+        load(batch, bronze)

@@ -15,6 +15,9 @@ def report(batch_id, model_version):
     metadata = json.loads((model_dir / "metadata.json").read_text())
     metrics = json.loads((model_dir / "metrics.json").read_text())
     quality = json.loads((OUTPUT_DIR / "quality" / f"{batch_id}.json").read_text())
+    if quality["feature_version"] != metadata["feature_version"]:
+        raise ValueError("Re-export the scoring batch with the model's feature version before reporting")
+    config = settings()["dashboard"]
     destination = OUTPUT_DIR / "reports"
     destination.mkdir(parents=True, exist_ok=True)
     with connect() as conn:
@@ -33,7 +36,8 @@ def report(batch_id, model_version):
         runs = query_frame(
             conn,
             "select batch_id,status,stage,started_at,finished_at from ops.pipeline_runs "
-            "order by started_at desc limit 20",
+            "order by started_at desc limit %s",
+            (config["recent_runs"],),
         )
     portfolio.to_csv(destination / "portfolio_weekly.csv", index=False)
     bands.to_csv(destination / "score_bands.csv", index=False)
@@ -44,7 +48,7 @@ def report(batch_id, model_version):
         metrics=metrics,
         quality=quality,
         features=features(),
-        settings=settings()["dashboard"],
+        settings=config,
         portfolio=json.loads(portfolio.to_json(orient="records", date_format="iso")),
         bands=json.loads(bands.to_json(orient="records")),
         runs=json.loads(runs.to_json(orient="records", date_format="iso")),

@@ -5,8 +5,12 @@ with assembled as (
  select a.dataset,a.case_id,a.date_decision,a.week_num,
    {{ literal(var('feature_version')) }}::text as feature_version,
    a.batch_id as source_batch_id,
-   -- Missing real availability timestamps remain explicitly visible in metadata.
-   true as availability_assumed,
+   -- Only the application and records that contributed to its features count.
+   (a.source_available_at is null
+     or (s.case_id is not null and s.source_available_at is null)
+     or coalesce(p.availability_assumed, false)
+     or coalesce(v.availability_assumed, false)
+     or coalesce(b.availability_assumed, false)) as availability_assumed,
    s.credit_amount,s.annuity,s.term_months,s.interest_rate,s.current_debt,s.active_credit_count,
    s.internal_max_dpd_12m,s.internal_late_installment_count,s.internal_total_paid,
    p.applicant_income,p.applicant_age_years,p.employment_tenure_days,

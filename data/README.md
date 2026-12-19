@@ -28,6 +28,6 @@ data/raw/csv_files/
 | Previous | Previous application record | `case_id, num_group1` |
 | Bureau A | Source record with possible active and closed observations | `case_id, num_group1` |
 
-[Source contracts](../config/sources.yml) map each field. The loader selects cases from base once and filters every group to that cohort. A small sample still requires scanning the input parts. The test split can omit `target`.
+[Source contracts](../config/sources.yml) map each field from its warehouse name to the CSV header. If an upstream header changes, update the value on the right, including each group's own case key. To use an alternate availability timestamp, set `availability_column` beside `columns` for that group. See the [runbook](../docs/runbook.md) for versioning and migration. The loader selects cases from base once and filters every group to that cohort. A small sample still requires scanning the input parts. The test split can omit `target`.
 
 Compose mounts `data/raw` read-only. The pipeline writes selected snapshots and manifests to `data/bronze/<batch_id>`. Keep both directories, model files, individual predictions and exports local.

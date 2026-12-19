@@ -14,12 +14,12 @@ docker compose up -d postgres
 docker compose run --rm pipeline config
 ```
 
-Mật khẩu chỉ nằm trong `.env` cục bộ. Lệnh khởi tạo giữ nguyên file đã có. Mặc định lấy 30.000 hồ sơ theo tỷ trọng từng tuần với seed 42. Kiểm tra `SAMPLE_SIZE`, `SAMPLE_SEED` và `FEATURE_VERSION` trước khi chạy. Mỗi phiên bản feature phải khớp định nghĩa đã đăng ký.
+Mật khẩu chỉ nằm trong `.env` cục bộ. Lệnh khởi tạo giữ nguyên file đã có. Khi nâng cấp, xem [các biến cần cập nhật cho v3](runbook.md). Mặc định lấy 30.000 hồ sơ theo tỷ trọng từng tuần với seed 42. Kiểm tra `SAMPLE_SIZE`, `SAMPLE_SEED` và `FEATURE_VERSION` trước khi chạy. Mỗi phiên bản feature phải khớp định nghĩa đã đăng ký.
 
 ## 2. Chạy một batch
 
 ```powershell
-docker compose run --rm pipeline run --batch-id development-train --dataset train --model-version baseline-v2 --docs
+docker compose run --rm pipeline run --batch-id development-train --dataset train --model-version baseline-v3 --docs
 docker compose up -d dashboard
 ```
 
@@ -33,9 +33,9 @@ docker compose run --rm pipeline ingest --batch-id development-train --dataset t
 docker compose run --rm pipeline load --batch-id development-train
 docker compose run --rm pipeline build --batch-id development-train --docs
 docker compose run --rm pipeline export --batch-id development-train
-docker compose run --rm pipeline train --export-dir /app/outputs/features/development-train/v2 --model-version baseline-v2
-docker compose run --rm pipeline score --export-dir /app/outputs/features/development-train/v2 --model-version baseline-v2
-docker compose run --rm pipeline report --batch-id development-train --model-version baseline-v2
+docker compose run --rm pipeline train --export-dir /app/outputs/features/development-train/v3 --model-version baseline-v3
+docker compose run --rm pipeline score --export-dir /app/outputs/features/development-train/v3 --model-version baseline-v3
+docker compose run --rm pipeline report --batch-id development-train --model-version baseline-v3
 ```
 
 </details>
@@ -45,8 +45,8 @@ docker compose run --rm pipeline report --batch-id development-train --model-ver
 | Ingest | `data/bronze/development-train/manifest.json` lưu hash và số dòng từng nguồn. Tất cả nhóm dùng chung tập hồ sơ. |
 | Load | Đối chiếu ledger `ops.ingestion_batches` với manifest. Một lỗi khóa làm rollback cả lần nạp. |
 | Build | dbt lọc lịch sử theo thời điểm xét duyệt và tổng hợp từng nhóm trước khi join. Xem kết quả ở `outputs/quality/development-train.json`. |
-| Export | `outputs/features/development-train/v2/features.csv` chứa đầu vào đã đăng ký. Nhãn được tách riêng. |
-| Train | Xem `outputs/models/baseline-v2/metrics.json`. So sánh validation và holdout theo tuần, có khoảng cách hai tuần giữa các tập. |
+| Export | `outputs/features/development-train/v3/features.csv` chứa đầu vào đã đăng ký. Nhãn được tách riêng. |
+| Train | Xem `outputs/models/baseline-v3/metrics.json`. So sánh validation và holdout theo tuần, có khoảng cách hai tuần giữa các tập. |
 | Score và report | `gold.application_scores` lưu phiên bản model. Dashboard lấy số liệu tổng hợp trong `outputs/reports`. |
 
 ## 3. Lần theo một hồ sơ bằng SQL
@@ -65,9 +65,9 @@ Get-Content -Raw docs/demo_queries.sql | docker compose exec -T postgres sh -c '
 ## 4. Chạy lại và so sánh
 
 ```powershell
-$file = 'outputs/features/development-train/v2/features.csv'
+$file = 'outputs/features/development-train/v3/features.csv'
 $before = (Get-FileHash $file -Algorithm SHA256).Hash
-docker compose run --rm pipeline run --batch-id development-train --dataset train --model-version baseline-v2
+docker compose run --rm pipeline run --batch-id development-train --dataset train --model-version baseline-v3
 if ($LASTEXITCODE -ne 0) { throw 'Pipeline failed' }
 $before -eq (Get-FileHash $file -Algorithm SHA256).Hash
 ```
@@ -79,7 +79,7 @@ Kết quả mong đợi là `True`. Cùng batch và cùng dữ liệu phải cho
 Nếu có đủ nhóm file `test`, chạy sau khi đã huấn luyện xong. Lệnh dùng lại model đã lưu và không tính AUC trên dữ liệu thiếu nhãn.
 
 ```powershell
-docker compose run --rm pipeline run --batch-id development-test --dataset test --model-version baseline-v2
+docker compose run --rm pipeline run --batch-id development-test --dataset test --model-version baseline-v3
 ```
 
 Để xem hai DAG, chạy các lệnh sau rồi mở [Airflow](http://localhost:8080). Đăng nhập bằng `AIRFLOW_ADMIN_USER` và `AIRFLOW_ADMIN_PASSWORD` trong `.env`.

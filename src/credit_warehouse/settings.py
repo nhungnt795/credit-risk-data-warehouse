@@ -29,7 +29,13 @@ def connect():
 
 
 def contracts():
-    return yaml.safe_load((CONFIG_DIR / "sources.yml").read_text(encoding="utf-8"))
+    sources = yaml.safe_load((CONFIG_DIR / "sources.yml").read_text(encoding="utf-8"))
+    for name, spec in sources.items():
+        columns = list(spec["columns"].values())
+        availability = spec.get("availability_column", "source_available_at")
+        if len(set(columns)) != len(columns) or availability in columns:
+            raise ValueError(f"Ambiguous source mapping for {name}")
+    return sources
 
 
 def features():
@@ -59,6 +65,13 @@ def settings():
         raise ValueError("Invalid ingestion/model numeric settings")
     if value["features"]["lookback_days"] <= 0:
         raise ValueError("lookback_days must be positive")
+    group = value["features"]["applicant_group_id"]
+    if type(group) is not int or group < 0:
+        raise ValueError("applicant_group_id must be a non-negative integer")
+    for key in ("recent_runs", "coefficient_limit"):
+        limit = value["dashboard"][key]
+        if type(limit) is not int or limit <= 0:
+            raise ValueError(f"dashboard.{key} must be a positive integer")
     if not 0 < model["train_fraction"] < model["train_fraction"] + model["validation_fraction"] < 1:
         raise ValueError("Temporal split fractions must leave positive train/validation/holdout blocks")
     score = value["scoring"]

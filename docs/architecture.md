@@ -43,15 +43,16 @@ PK của Bronze kiểm tra trùng ngay cả khi nằm ở hai file part khác nh
 
 Person, previous và bureau được `GROUP BY batch_id, dataset, case_id` trước khi `LEFT JOIN` vào scope. Không join chéo các hàng lịch sử. Test kiểm tra grain Gold và số hồ sơ kỳ vọng, bên cạnh fixture xác nhận tổng dư nợ không bị nhân.
 
-Count 0 có nghĩa không quan sát được bản ghi đủ điều kiện. Tổng tiền / trung bình / recency giữ null khi không có quan sát hợp lệ; không biến thiếu dữ liệu thành giá trị tiền 0. Thu nhập <= 0 không dùng làm mẫu số; tỷ lệ thành null. Người vay chính được chọn bằng `num_group1=0`, theo mô tả dữ liệu. Tuổi ngoài khoảng cấu hình và employment start tương lai thành null. Imputation chỉ diễn ra trong model đã fit train, không sửa feature mart bằng thống kê toàn bộ dataset.
+Count 0 có nghĩa không quan sát được bản ghi đủ điều kiện. Tổng tiền / trung bình / recency giữ null khi không có quan sát hợp lệ; không biến thiếu dữ liệu thành giá trị tiền 0. Thu nhập <= 0 không dùng làm mẫu số; tỷ lệ thành null. Người vay chính có `num_group1` bằng `features.applicant_group_id` trong `config/project.yml`. Giá trị mặc định của Home Credit là `0`. Tuổi ngoài khoảng cấu hình và employment start tương lai thành null. Imputation chỉ diễn ra trong model đã fit train, không sửa feature mart bằng thống kê toàn bộ dataset.
 
 ## Thời gian và chống leakage
 
 - Scope dùng `date_decision` của chính hồ sơ, không dùng thời điểm chạy pipeline để tính recency.
 - Đơn trước cần `creationdate_885D` không null và <= quyết định.
-- Bureau v2 yêu cầu `start ≤ update ≤ decision` với active và `start ≤ close ≤ update ≤ decision` với closed. Mốc bắt buộc bị thiếu, thứ tự bất thường hoặc availability đến muộn đều khiến slot bị loại. Silver giữ `exclusion_reason` đầu tiên để kiểm toán. Quy định cần ngày đóng cho closed và loại ngày đóng sau cập nhật là lựa chọn bảo thủ của dự án.
+- Từ v2, bureau yêu cầu `start ≤ update ≤ decision` với active và `start ≤ close ≤ update ≤ decision` với closed. Mốc bắt buộc bị thiếu, thứ tự bất thường hoặc availability đến muộn đều khiến slot bị loại. Silver giữ `exclusion_reason` đầu tiên để kiểm toán. Quy định cần ngày đóng cho closed và loại ngày đóng sau cập nhật là lựa chọn bảo thủ của dự án.
 - Cột bổ sung tùy chọn `source_available_at` là timestamp có timezone trong Bronze. Nếu có, phải <= cutoff quyết định; timestamp không bị cắt mất phần giờ. Cutoff mặc định là đầu ngày quyết định theo `cutoff_timezone` vì nguồn chỉ cung cấp ngày.
-- Nếu availability thật thiếu, pipeline giữ dữ liệu theo giả định snapshot công khai đã có tại quyết định và gắn `availability_assumed=true`. `lastupdate` là mốc sự kiện/cập nhật dùng lọc bảo thủ, không được nhận là availability thật.
+- Từ v3, Gold đánh dấu `availability_assumed` theo từng hồ sơ. Cờ bật khi thiếu mốc sẵn có ở chính hồ sơ hoặc ở bất kỳ dòng nào góp vào feature. Với nguồn một–nhiều, `bool_or` chạy sau bộ lọc thời gian. Lịch sử không tồn tại và dòng đã bị loại đều không bật cờ. Nếu chính hồ sơ đến sau cutoff, dbt chặn batch.
+- Dashboard đếm hồ sơ có cờ trong batch. `Timestamped` nghĩa là các mốc đều có dữ liệu, `Assumed` nghĩa là mọi hồ sơ đều cần ít nhất một giả định, `Mixed` nghĩa là có cả hai nhóm. Cờ không chứng minh độ tin cậy của timestamp hay thời điểm nhãn trưởng thành. `lastupdate` chỉ là mốc sự kiện hoặc cập nhật.
 - Feature tĩnh và các tổng DPD nội bộ là snapshot nguồn cung cấp; không có chuỗi lịch sử để tự chứng minh từng thành phần đã được biết tại quyết định.
 - `target` chỉ có trong `silver.stg_labels` và `labels.csv`; predictor là allowlist. ID, tuần và ngày chỉ làm metadata/split, không vào estimator.
 

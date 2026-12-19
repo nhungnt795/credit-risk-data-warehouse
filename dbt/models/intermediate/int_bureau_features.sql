@@ -1,4 +1,5 @@
 select a.batch_id, a.dataset, a.case_id,
+ bool_or(p.source_available_at is null) as availability_assumed,
  count(*)::double precision as bureau_contract_count,
  count(*) filter(where p.contract_kind='active')::double precision as bureau_active_contract_count,
  sum(p.outstanding) as bureau_outstanding_sum,

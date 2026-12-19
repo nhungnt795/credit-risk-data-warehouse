@@ -16,28 +16,35 @@ from .settings import BRONZE_DIR, RAW_DIR, contracts, identifier, settings, sha2
 LOG = logging.getLogger(__name__)
 
 
-def select_cases(base: pd.DataFrame, sample_size: int, seed: int) -> pd.DataFrame:
+def select_cases(base: pd.DataFrame, sample_size: int, seed: int, columns=None) -> pd.DataFrame:
     """Exact, label-independent sample, proportional across all observed weeks."""
-    if base.case_id.isna().any() or base.case_id.duplicated().any():
+    columns = columns or contracts()["base"]["columns"]
+    case, week_col = columns["case_id"], columns["week_num"]
+    if base[case].isna().any() or base[case].duplicated().any():
         raise ValueError("base.case_id must be unique and non-null")
     if sample_size < 0:
         raise ValueError("sample_size must be >= 0 (0 means all)")
     if sample_size == 0 or sample_size >= len(base):
-        return base.sort_values("case_id").copy()
-    sizes = base.groupby("WEEK_NUM", dropna=False).size()
+        return base.sort_values(case).copy()
+    sizes = base.groupby(week_col, dropna=False).size()
     quota = sizes * sample_size / len(base)
     allocation = np.floor(quota).astype(int)
     remainder = sample_size - int(allocation.sum())
     for week in (quota - allocation).sort_values(ascending=False, kind="stable").index[:remainder]:
         allocation.loc[week] += 1
     ranked = base.assign(
-        _rank=base.case_id.map(lambda value: hashlib.sha256(f"{seed}:{value}".encode()).hexdigest())
+        _rank=base[case].map(lambda value: hashlib.sha256(f"{seed}:{value}".encode()).hexdigest())
     )
     selected = [
         group.sort_values("_rank").head(int(allocation.loc[week]))
-        for week, group in ranked.groupby("WEEK_NUM", dropna=False)
+        for week, group in ranked.groupby(week_col, dropna=False)
     ]
-    return pd.concat(selected).drop(columns="_rank").sort_values("case_id")
+    return pd.concat(selected).drop(columns="_rank").sort_values(case)
+
+
+def mapping_digest(specs):
+    mapping = {name: [spec["columns"], spec.get("availability_column")] for name, spec in specs.items()}
+    return hashlib.sha256(json.dumps(mapping, sort_keys=True).encode()).hexdigest()
 
 
 def ingest(
@@ -80,20 +87,31 @@ def ingest(
         verify_manifest(destination)
         LOG.info("bronze immutable batch reused: %s", batch_id)
         return destination
-    base = pd.read_csv(source_files["base"][0], dtype={"case_id": "int64", "WEEK_NUM": "int64"})
-    pd.to_datetime(base.date_decision, errors="raise")
+    columns = specs["base"]["columns"]
+    # Keep raw headers in Bronze. Only the internal case selection uses canonical names.
+    selection = {columns[key]: key for key in ("case_id", "date_decision", "week_num")}
+    base = pd.read_csv(
+        source_files["base"][0], usecols=list(selection),
+        dtype={columns["case_id"]: "int64", columns["week_num"]: "int64"},
+    )
+    dates = pd.to_datetime(base[columns["date_decision"]], errors="raise")
+    mask = dates.notna()
+    if not mask.all():
+        raise ValueError("Missing decision date")
     if start:
-        base = base[base.date_decision >= str(pd.Timestamp(start).date())]
+        mask &= dates >= pd.Timestamp(start)
     if end:
-        base = base[base.date_decision <= str(pd.Timestamp(end).date())]
+        mask &= dates <= pd.Timestamp(end)
+    base = base.loc[mask]
     if base.empty:
         raise ValueError("No applications in the requested date range")
-    chosen = select_cases(base, sample_size, seed)
-    case_ids = set(chosen.case_id)
+    chosen = select_cases(base, sample_size, seed, columns).rename(columns=selection)
+    case_ids = set(chosen["case_id"])
     temporary = bronze_dir / f".building-{batch_id}-{uuid.uuid4().hex}"
     temporary.mkdir(parents=True)
     manifest = dict(
-        format_version=1,
+        format_version=2,
+        mapping_sha256=mapping_digest(specs),
         batch_id=batch_id,
         options=options,
         created_at=datetime.now(UTC).isoformat(),
@@ -101,7 +119,7 @@ def ingest(
         groups={},
     )
     try:
-        chosen[["case_id", "date_decision", "WEEK_NUM"]].to_csv(temporary / "case_selection.csv", index=False)
+        chosen[list(selection.values())].to_csv(temporary / "case_selection.csv", index=False)
         for name, paths in source_files.items():
             out = temporary / f"{name}.csv"
             count = 0
@@ -110,9 +128,12 @@ def ingest(
             for path in paths:
                 LOG.info("streaming %s", path.name)
                 current_header = pd.read_csv(path, nrows=0).columns.tolist()
-                required = set(specs[name]["columns"].values())
+                spec = specs[name]
+                required = set(spec["columns"].values())
+                if "availability_column" in spec:
+                    required.add(spec["availability_column"])
                 if dataset == "test" and name == "base":
-                    required -= {"target"}
+                    required.discard(columns["target"])
                 if not required.issubset(current_header):
                     raise ValueError(f"Missing required columns in {path}: {required - set(current_header)}")
                 if header is not None and current_header != header:
@@ -122,7 +143,7 @@ def ingest(
                 for frame in pd.read_csv(
                     path, dtype=str, keep_default_na=False, chunksize=config["chunk_rows"]
                 ):
-                    frame = frame[frame.case_id.astype("int64").isin(case_ids)]
+                    frame = frame[frame[spec["columns"]["case_id"]].astype("int64").isin(case_ids)]
                     if not frame.empty:
                         frame.to_csv(out, mode="a", header=not out.exists(), index=False)
                         part_rows += len(frame)
@@ -150,6 +171,8 @@ def ingest(
 
 def verify_manifest(directory: Path):
     manifest = json.loads((directory / "manifest.json").read_text())
+    if manifest["format_version"] >= 2 and manifest["mapping_sha256"] != mapping_digest(contracts()):
+        raise ValueError("Source mapping changed; use a new batch_id")
     if sha256(directory / "case_selection.csv") != manifest["selection_sha256"]:
         raise ValueError("Selection checksum mismatch")
     for item in manifest["groups"].values():

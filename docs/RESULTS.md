@@ -2,9 +2,9 @@
 
 Tạo tự động từ artifacts của lần chạy thành công trên CSV thật. Không phải metric từ fixture CI hoặc Kaggle leaderboard.
 
-- Batch: `development-train`; feature: `v2`; model: `baseline-v2`.
+- Batch: `development-train`; feature: `v3`; model: `baseline-v3`.
 - Cohort: 30,000 hồ sơ; 30 numeric features.
-- dbt: 16 data tests PASS trong build được ghi nhận.
+- dbt: 17 data tests PASS trong build được ghi nhận.
 
 | Nhóm nguồn | Dòng trong cohort |
 |---|---:|
@@ -27,6 +27,7 @@ Gap: 2 tuần. Các hồ sơ trong gap không được dùng để fit/đánh gi
 ## Chất lượng và bộ lọc thời gian
 
 - Gold: 30,000 / expected 30,000; null gate PASS.
+- Hồ sơ có ít nhất một mốc sẵn có phải giả định: 30,000.
 - Cảnh báo null cao: không có theo ngưỡng cấu hình.
 
 | Nguồn lịch sử | Quan sát | Đủ điều kiện | Bị loại | Availability thiếu |
@@ -49,7 +50,7 @@ Có 23,691 / 30,000 hồ sơ có lịch sử bureau đủ điều kiện. Mỗi 
 
 ## Tái tạo
 
-Feature CSV SHA-256: `468fa5aca05cbc7d3519d31e58fb28db3a01cf03309363b3e3664e444e9a433b`.
+Feature CSV SHA-256: `9c28a981cab1cd9666f273d59e186d6c26399ba436c9f537b71c6632b4ee55a1`.
 
 Model SHA-256: `0ccd8fadaf0040f0b6ac3249ce667e4e006e022c5bb1df62641a0fc6a90692fc`.
 

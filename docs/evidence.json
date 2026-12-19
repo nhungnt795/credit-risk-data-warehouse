@@ -1,7 +1,7 @@
 {
   "batch": "development-train",
-  "model": "baseline-v2",
-  "feature_version": "v2",
+  "model": "baseline-v3",
+  "feature_version": "v3",
   "source_rows": {
     "base": 30000,
     "static": 30000,
@@ -63,7 +63,7 @@
   },
   "quality": {
     "batch_id": "development-train",
-    "feature_version": "v2",
+    "feature_version": "v3",
     "rows": 30000,
     "expected_rows": 30000,
     "feature_count": 30,
@@ -126,10 +126,13 @@
         "applications_with_history": 23691
       }
     },
-    "availability_note": "Public snapshots lack true availability timestamps; assumptions remain."
+    "availability": {
+      "assumed_rows": 30000,
+      "timestamped_rows": 0
+    }
   },
-  "feature_export_sha256": "468fa5aca05cbc7d3519d31e58fb28db3a01cf03309363b3e3664e444e9a433b",
+  "feature_export_sha256": "9c28a981cab1cd9666f273d59e186d6c26399ba436c9f537b71c6632b4ee55a1",
   "model_sha256": "0ccd8fadaf0040f0b6ac3249ce667e4e006e022c5bb1df62641a0fc6a90692fc",
-  "dbt_test_count": 16,
+  "dbt_test_count": 17,
   "dbt_tests_passed": true
 }

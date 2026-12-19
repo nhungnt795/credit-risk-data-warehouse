@@ -1,4 +1,5 @@
 select a.batch_id, a.dataset, a.case_id,
+ bool_or(p.source_available_at is null) as availability_assumed,
  count(*)::double precision as previous_application_count,
  sum(p.credit_amount) as previous_credit_amount_sum,
  max(p.credit_amount) as previous_credit_amount_max,

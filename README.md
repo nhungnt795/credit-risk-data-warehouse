@@ -30,13 +30,19 @@ flowchart LR
 
 ### A data quality issue found in the bureau records
 
-A source row can describe both an active and a closed contract. Pairing one candidate start date with the repayment date produced **30,213 reversed dates in 35,644 pairs**. The alternative pairing produced **113 in 132,535 pairs**. The v2 mapping uses the second pairing and excludes the remaining reversed records from features. The two denominators differ because the fields have different coverage.
+A source row can describe both an active and a closed contract. Pairing one candidate start date with the repayment date produced **30,213 reversed dates in 35,644 pairs**. The alternative pairing produced **113 in 132,535 pairs**. The mapping introduced in v2 uses the second pairing and excludes the remaining reversed records from features. The two denominators differ because the fields have different coverage.
 
 This mapping is inferred from field co-occurrence and chronology. See the [mapping analysis](docs/architecture.md) and queries 10a–10c in the [reconciliation SQL](docs/demo_queries.sql).
 
+### How to change the configuration
+
+[Source mappings](config/sources.yml) translate CSV headers into stable warehouse columns. [Project settings](config/project.yml) control the primary applicant, lookback window, temporal split, risk bands and dashboard limits. The [runbook](docs/runbook.md) covers Airflow retries, concurrency and upgrading existing installations.
+
+Feature version `v3` flags an application when its own availability timestamp or a timestamp on any contributing record is missing. A known late base record fails the dbt build. A missing child record alone does not set the flag.
+
 ## Results on the development cohort
 
-A deterministic sample of **30,000 labeled applications** produced **30 numeric features**. All **16 dbt data tests** passed in the recorded build. A logistic regression baseline used preprocessing fitted on the training period only.
+A deterministic sample of **30,000 labeled applications** produced **30 numeric features**. All **17 dbt data tests** passed in the recorded build. A logistic regression baseline used preprocessing fitted on the training period only.
 
 | Split | Week numbers | Applications | Defaults | ROC AUC | KS |
 |---|---:|---:|---:|---:|---:|
@@ -64,14 +70,14 @@ The test stack creates a disposable PostgreSQL instance and generates 240 synthe
 ## Reproduce the dashboard with real data
 
 1. Install Docker Compose v2 and Python 3.11. The local Python step uses only the standard library.
-2. Download the [Home Credit dataset](https://www.kaggle.com/competitions/home-credit-credit-risk-model-stability/data) and follow the [CSV layout](data/README.md). Only the training split is required for the dashboard.
+2. Download the [Home Credit dataset](https://www.kaggle.com/competitions/home-credit-credit-risk-model-stability/data) and follow the [CSV layout](data/README.md). Only the training split is required for the dashboard. For an existing installation, follow the [v3 upgrade instructions](docs/runbook.md) before running the commands.
 3. From the repository root, run the following commands.
 
 ```sh
 python scripts/init_env.py
 docker compose build pipeline
 docker compose up -d postgres
-docker compose run --rm pipeline run --batch-id development-train --dataset train --model-version baseline-v2 --docs
+docker compose run --rm pipeline run --batch-id development-train --dataset train --model-version baseline-v3 --docs
 docker compose up -d dashboard
 ```
 
