@@ -1,0 +1,4 @@
+# SQL definitions and Python modules are hashed as bytes.
+* text=auto eol=lf
+*.png binary
+*.jpg binary

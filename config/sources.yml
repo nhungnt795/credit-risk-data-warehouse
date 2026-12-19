@@ -1,0 +1,63 @@
+# Columns are explicit: new raw columns never silently become model inputs.
+base:
+  pattern: '{dataset}_base.csv'
+  keys: [case_id]
+  columns:
+    case_id: case_id
+    date_decision: date_decision
+    week_num: WEEK_NUM
+    target: target
+static:
+  pattern: '{dataset}_static_0_*.csv'
+  keys: [case_id]
+  columns:
+    case_id: case_id
+    credit_amount: credamount_770A
+    annuity: annuity_780A
+    term_months: pmtnum_254L
+    interest_rate: interestrate_311L
+    current_debt: currdebt_22A
+    active_credit_count: numactivecreds_622L
+    internal_max_dpd_12m: maxdpdlast12m_727P
+    internal_late_installment_count: numinstpaidlate1d_3546852L
+    internal_total_paid: totalsettled_863A
+person:
+  pattern: '{dataset}_person_1.csv'
+  keys: [case_id, num_group1]
+  columns:
+    case_id: case_id
+    num_group1: num_group1
+    birth_date: birth_259D
+    employment_start: empl_employedfrom_271D
+    income: mainoccupationinc_384A
+previous:
+  pattern: '{dataset}_applprev_1_*.csv'
+  keys: [case_id, num_group1]
+  columns:
+    case_id: case_id
+    num_group1: num_group1
+    created_at: creationdate_885D
+    credit_amount: credamount_590A
+    annuity: annuity_853A
+bureau:
+  pattern: '{dataset}_credit_bureau_a_1_*.csv'
+  keys: [case_id, num_group1]
+  # V1 stored the raw bytes under misleading aliases. Rename only, without rewriting a batch.
+  legacy_column_renames:
+    active_start: closed_start_date
+    closed_start: active_start_date
+  columns:
+    case_id: case_id
+    num_group1: num_group1
+    active_start_date: dateofcredstart_739D
+    closed_start_date: dateofcredstart_181D
+    active_updated: lastupdate_1112D
+    closed_updated: lastupdate_388D
+    closed_at: dateofrealrepmt_138D
+    active_outstanding: outstandingamount_362A
+    active_debt_fallback: debtoutstand_525A
+    closed_outstanding: outstandingamount_354A
+    active_overdue: overdueamount_659A
+    closed_overdue: overdueamount_31A
+    active_max_dpd: dpdmax_139P
+    closed_max_dpd: dpdmax_757P

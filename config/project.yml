@@ -1,0 +1,42 @@
+# All operational choices and business thresholds live here, not in Python.
+io:
+  umask: '0002'
+  directory_mode: '2775'
+  file_mode: '0664'
+ingestion:
+  sample_size: 30000       # 0 = every case
+  seed: 42
+  chunk_rows: 50000
+  datasets: [train, test]
+features:
+  version: v2
+  lookback_days: 365
+  days_per_year: 365.25
+  age_min: 18
+  age_max: 100
+  cutoff_timezone: UTC
+model:
+  family: logistic_regression
+  revision: 1
+  train_fraction: 0.6
+  validation_fraction: 0.2
+  gap_weeks: 2
+  min_weeks: 15
+  impute_strategy: median
+  add_missing_indicators: true
+  signed_log_transform: true
+  regularization_c: 0.1
+  max_iterations: 2000
+  random_seed: 42
+  decile_count: 10
+scoring:
+  base_score: 600
+  points_to_double_odds: 50
+  base_good_bad_odds: 50
+  probability_epsilon: 0.000000001
+  risk_pd_thresholds: [0.03, 0.07, 0.15]
+  risk_labels: [low, moderate, high, very_high]
+  # Illustrative bands, not lending approval or calibrated PD thresholds.
+dashboard:
+  title: Credit Risk Warehouse
+  subtitle: Temporal features · Data quality · Out-of-time baseline

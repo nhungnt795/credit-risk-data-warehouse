@@ -1,0 +1,29 @@
+name: credit_warehouse
+version: '1.0.0'
+config-version: 2
+profile: credit_warehouse
+model-paths: [models]
+test-paths: [tests]
+macro-paths: [macros]
+target-path: target
+clean-targets: [target, logs]
+vars:
+  feature_version: v2
+  batch_id: ''
+  force_rebuild: false
+models:
+  credit_warehouse:
+    staging:
+      +schema: silver
+      +materialized: view
+    intermediate:
+      +schema: silver
+      +materialized: table
+      +post-hook: 'analyze {{ this }}'
+      +indexes:
+        - columns: [batch_id, dataset, case_id]
+          unique: true
+    marts:
+      +schema: gold
+      mart_application_features:
+        +post-hook: 'analyze {{ this }}'

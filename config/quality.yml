@@ -1,0 +1,4 @@
+hard_max_null_rate:
+  credit_amount: 0.05
+  annuity: 0.05
+warn_null_rate: 0.95

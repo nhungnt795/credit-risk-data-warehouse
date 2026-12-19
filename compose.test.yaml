@@ -1,0 +1,37 @@
+# Synthetic data only. No host mounts, external ports or persistent database.
+name: credit-warehouse-tests
+services:
+  postgres-test:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_USER: ci
+      POSTGRES_DB: credit_ci
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:-disposable}
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ci", "-d", "credit_ci"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+  test:
+    build:
+      context: .
+      target: runtime
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    environment:
+      RUN_INTEGRATION_TESTS: "1"
+      DATABASE_URL: postgresql://ci:${TEST_DB_PASSWORD:-disposable}@postgres-test:5432/credit_ci
+      DBT_HOST: postgres-test
+      DBT_PORT: "5432"
+      DBT_USER: ci
+      DBT_PASSWORD: ${TEST_DB_PASSWORD:-disposable}
+      DBT_DATABASE: credit_ci
+    entrypoint: ["python", "-m", "pytest"]
+    command: ["-q"]
+
+networks:
+  default:
+    internal: true

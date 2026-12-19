@@ -1,0 +1,34 @@
+version: 2
+models:
+  - name: stg_applications
+    description: 'One application per dataset / case_id / immutable source batch.'
+    columns:
+      - name: case_id
+        tests: [not_null]
+      - name: date_decision
+        tests: [not_null]
+      - name: week_num
+        tests: [not_null]
+  - name: stg_labels
+    columns:
+      - name: target
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]
+              quote: false
+  - name: mart_application_features
+    description: 'One dataset / case / feature version. No target, no identifier as predictor.'
+    columns:
+      - name: case_id
+        tests: [not_null]
+      - name: feature_version
+        tests: [not_null]
+      - name: feature_hash
+        tests: [not_null]
+      - name: source_batch_id
+        tests:
+          - not_null
+          - relationships:
+              to: source('ops','ingestion_batches')
+              field: batch_id

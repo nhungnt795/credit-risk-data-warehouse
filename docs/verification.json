@@ -1,0 +1,38 @@
+{
+  "python_tests": 7,
+  "python_tests_passed": true,
+  "feature_rows": 30000,
+  "predictor_count": 30,
+  "score_rows": 30000,
+  "feature_replay_checksum_matches": true,
+  "model_checksum_matches": true,
+  "feature_sha256": "468fa5aca05cbc7d3519d31e58fb28db3a01cf03309363b3e3664e444e9a433b",
+  "model_sha256": "0ccd8fadaf0040f0b6ac3249ce667e4e006e022c5bb1df62641a0fc6a90692fc",
+  "airflow_runs": {
+    "credit_batch_replay": {
+      "run_id": "manual__2020-11-27T02:00:00+00:00",
+      "state": "success",
+      "tasks": {
+        "batch_score": "success",
+        "dbt_build_and_tests": "success",
+        "export_features": "success",
+        "ingest": "success",
+        "load": "success",
+        "report": "success"
+      }
+    },
+    "credit_train_baseline": {
+      "run_id": "manual__2020-11-28T02:00:00+00:00",
+      "state": "success",
+      "tasks": {
+        "batch_score": "success",
+        "dbt_build_and_tests": "success",
+        "export_features": "success",
+        "report": "success",
+        "train": "success"
+      }
+    }
+  },
+  "pipeline_run": "86d2f124650541459dfa4476d58f836e",
+  "pipeline_state": "success"
+}

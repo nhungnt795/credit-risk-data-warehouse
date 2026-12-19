@@ -1,0 +1,135 @@
+{
+  "batch": "development-train",
+  "model": "baseline-v2",
+  "feature_version": "v2",
+  "source_rows": {
+    "base": 30000,
+    "static": 30000,
+    "person": 58563,
+    "previous": 127646,
+    "bureau": 313647
+  },
+  "metrics": {
+    "train": {
+      "rows": 21396,
+      "defaults": 691,
+      "default_rate": 0.03229575621611516,
+      "auc": 0.762130975725083,
+      "ks": 0.3909000077234084,
+      "gini": 0.5242619514501661,
+      "average_precision": 0.10258847388986606,
+      "brier": 0.03018136786718531
+    },
+    "validation": {
+      "rows": 3474,
+      "defaults": 155,
+      "default_rate": 0.04461715601611975,
+      "auc": 0.6991787265888482,
+      "ks": 0.3133882144835696,
+      "gini": 0.39835745317769633,
+      "average_precision": 0.08282815437207079,
+      "brier": 0.04290612479977139
+    },
+    "holdout": {
+      "rows": 3996,
+      "defaults": 83,
+      "default_rate": 0.02077077077077077,
+      "auc": 0.7815529944977971,
+      "ks": 0.46831845655045423,
+      "gini": 0.5631059889955943,
+      "average_precision": 0.07286124456073097,
+      "brier": 0.02009338332743302
+    }
+  },
+  "split_ranges": {
+    "train": {
+      "min_week": 0,
+      "max_week": 52,
+      "min_date": "2019-01-01",
+      "max_date": "2020-01-06"
+    },
+    "validation": {
+      "min_week": 55,
+      "max_week": 70,
+      "min_date": "2020-01-21",
+      "max_date": "2020-05-11"
+    },
+    "holdout": {
+      "min_week": 73,
+      "max_week": 91,
+      "min_date": "2020-05-26",
+      "max_date": "2020-10-05"
+    }
+  },
+  "quality": {
+    "batch_id": "development-train",
+    "feature_version": "v2",
+    "rows": 30000,
+    "expected_rows": 30000,
+    "feature_count": 30,
+    "null_rates": {
+      "credit_amount": 0.0,
+      "annuity": 0.0,
+      "term_months": 0.0285,
+      "interest_rate": 0.12433333333333334,
+      "current_debt": 0.0,
+      "active_credit_count": 0.0,
+      "internal_max_dpd_12m": 0.19986666666666666,
+      "internal_late_installment_count": 0.29646666666666666,
+      "internal_total_paid": 0.0,
+      "applicant_income": 0.0,
+      "applicant_age_years": 0.0,
+      "employment_tenure_days": 0.6293333333333333,
+      "person_count": 0.0,
+      "annuity_income_ratio": 0.0,
+      "debt_income_ratio": 0.0,
+      "previous_application_count": 0.0,
+      "previous_credit_amount_sum": 0.20983333333333334,
+      "previous_credit_amount_max": 0.20983333333333334,
+      "previous_applications_in_window": 0.0,
+      "days_since_previous_application": 0.20876666666666666,
+      "previous_annuity_mean": 0.21043333333333333,
+      "bureau_contract_count": 0.0,
+      "bureau_active_contract_count": 0.0,
+      "bureau_outstanding_sum": 0.23793333333333333,
+      "bureau_overdue_sum": 0.2104,
+      "bureau_max_dpd": 0.21116666666666667,
+      "bureau_overdue_contract_count": 0.0,
+      "bureau_contracts_in_window": 0.0,
+      "days_since_latest_bureau_credit": 0.2103,
+      "bureau_debt_income_ratio": 0.23793333333333333
+    },
+    "warnings": [],
+    "failures": {},
+    "temporal_filters": {
+      "previous": {
+        "observed_rows": 127646,
+        "eligible_rows": 124937,
+        "excluded_rows": 2709,
+        "unknown_availability_rows": 127646
+      },
+      "bureau": {
+        "observed_rows": 187749,
+        "eligible_rows": 147416,
+        "excluded_rows": 40333,
+        "unknown_availability_rows": 187749,
+        "exclusion_reasons": {
+          "close_after_snapshot": 1013,
+          "future_close": 591,
+          "future_snapshot": 35020,
+          "future_start": 477,
+          "missing_close": 729,
+          "missing_snapshot": 3,
+          "missing_start": 2387,
+          "start_after_close": 113
+        },
+        "applications_with_history": 23691
+      }
+    },
+    "availability_note": "Public snapshots lack true availability timestamps; assumptions remain."
+  },
+  "feature_export_sha256": "468fa5aca05cbc7d3519d31e58fb28db3a01cf03309363b3e3664e444e9a433b",
+  "model_sha256": "0ccd8fadaf0040f0b6ac3249ce667e4e006e022c5bb1df62641a0fc6a90692fc",
+  "dbt_test_count": 16,
+  "dbt_tests_passed": true
+}

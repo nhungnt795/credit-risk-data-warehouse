@@ -1,0 +1,32 @@
+version: v2
+features:
+  - {name: credit_amount, source: static, description: 'Số tiền đề nghị vay, theo thang biến đổi A của nguồn'}
+  - {name: annuity, source: static, description: 'Khoản trả định kỳ của hồ sơ, thang A'}
+  - {name: term_months, source: static, description: 'Số kỳ trả theo trường pmtnum, proxy kỳ hạn'}
+  - {name: interest_rate, source: static, description: 'Lãi suất theo thang biến đổi của nguồn, không tự quy đổi phần trăm'}
+  - {name: current_debt, source: static, description: 'Dư nợ nội bộ tại snapshot hồ sơ, thang A'}
+  - {name: active_credit_count, source: static, description: 'Số tín dụng đang hoạt động theo snapshot nội bộ'}
+  - {name: internal_max_dpd_12m, source: static, description: 'DPD lớn nhất 12 tháng từ snapshot, thang P'}
+  - {name: internal_late_installment_count, source: static, description: 'Số kỳ trả trễ ít nhất một ngày theo snapshot'}
+  - {name: internal_total_paid, source: static, description: 'Tổng đã thanh toán nội bộ, thang A'}
+  - {name: applicant_income, source: person, description: 'Thu nhập nghề nghiệp chính của num_group1=0, thang A'}
+  - {name: applicant_age_years, source: person, description: 'Số ngày từ ngày sinh đến quyết định / 365.25, ngoài 18–100 thành null'}
+  - {name: employment_tenure_days, source: person, description: 'Số ngày làm việc đến quyết định; ngày bắt đầu tương lai thành null'}
+  - {name: person_count, source: person, description: 'Số bản ghi người quan sát được trong hồ sơ'}
+  - {name: annuity_income_ratio, source: derived, description: 'Annuity / thu nhập dương; proxy theo thang biến đổi, không phải DTI thực'}
+  - {name: debt_income_ratio, source: derived, description: 'Dư nợ nội bộ / thu nhập dương, proxy theo thang biến đổi'}
+  - {name: previous_application_count, source: previous, description: 'Số đơn trước có creationdate <= ngày quyết định và đạt điều kiện availability'}
+  - {name: previous_credit_amount_sum, source: previous, description: 'Tổng tiền vay của các đơn trước đủ điều kiện, thang A'}
+  - {name: previous_credit_amount_max, source: previous, description: 'Tiền vay lớn nhất của đơn trước đủ điều kiện, thang A'}
+  - {name: previous_applications_in_window, source: previous, description: 'Số đơn trước trong cửa sổ đóng [quyết định - lookback_days, quyết định]'}
+  - {name: days_since_previous_application, source: previous, description: 'Số ngày từ đơn trước gần nhất đến quyết định'}
+  - {name: previous_annuity_mean, source: previous, description: 'Trung bình khoản trả định kỳ của đơn trước đủ điều kiện, thang A'}
+  - {name: bureau_contract_count, source: bureau, description: 'Số slot hợp đồng active/closed đủ điều kiện; không khẳng định hợp đồng kinh tế duy nhất'}
+  - {name: bureau_active_contract_count, source: bureau, description: 'Số slot active đủ điều kiện thời gian'}
+  - {name: bureau_outstanding_sum, source: bureau, description: 'Tổng dư nợ từng slot; active dùng outstandingamount rồi fallback debtoutstand, thang A'}
+  - {name: bureau_overdue_sum, source: bureau, description: 'Tổng tiền quá hạn từng slot đủ điều kiện, thang A'}
+  - {name: bureau_max_dpd, source: bureau, description: 'DPD lớn nhất của các slot đủ điều kiện, thang P'}
+  - {name: bureau_overdue_contract_count, source: bureau, description: 'Số slot có tiền quá hạn > 0, không dùng tổng cấp khách hàng'}
+  - {name: bureau_contracts_in_window, source: bureau, description: 'Số slot bắt đầu trong lookback_days trước quyết định'}
+  - {name: days_since_latest_bureau_credit, source: bureau, description: 'Số ngày từ ngày bắt đầu slot gần nhất đến quyết định'}
+  - {name: bureau_debt_income_ratio, source: derived, description: 'Dư nợ bureau / thu nhập dương; proxy theo thang biến đổi'}

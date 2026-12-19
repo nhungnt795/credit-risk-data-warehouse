@@ -1,0 +1,20 @@
+version: 2
+sources:
+  - name: bronze
+    schema: bronze
+    description: 'Immutable selected source snapshots; raw strings with batch lineage.'
+    tables:
+      - name: base
+      - name: static
+      - name: person
+      - name: previous
+      - name: bureau
+  - name: ops
+    schema: ops
+    tables:
+      - name: ingestion_batches
+      - name: batch_cases
+  - name: scoring
+    schema: gold
+    tables:
+      - name: application_scores

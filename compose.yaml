@@ -1,0 +1,115 @@
+name: credit-warehouse
+x-pipeline: &pipeline
+  image: credit-warehouse:1.0.0
+  build:
+    context: .
+    target: runtime
+  env_file: .env
+  working_dir: /app
+  volumes:
+    - ./src:/app/src:ro
+    - ./dbt:/app/dbt
+    - ./config:/app/config:ro
+    - ./dashboard:/app/dashboard:ro
+    - ./tests:/app/tests:ro
+    - ./scripts:/app/scripts:ro
+    - ./airflow/dags:/app/airflow/dags:ro
+    - ./compose.yaml:/app/compose.yaml:ro
+    - ./docs:/app/docs
+    - ./data/raw:/app/data/raw:ro
+    - ./data/bronze:/app/data/bronze
+    - ./outputs:/app/outputs
+  depends_on:
+    workspace-init:
+      condition: service_completed_successfully
+    postgres:
+      condition: service_healthy
+
+x-airflow: &airflow
+  image: credit-warehouse-airflow:1.0.0
+  build:
+    context: .
+    target: airflow
+  env_file: .env
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: ${AIRFLOW_DATABASE_URL:?Set AIRFLOW_DATABASE_URL in .env}
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?Set AIRFLOW_SECRET_KEY in .env}
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    PIPELINE_PYTHON: /opt/pipeline-venv/bin/python
+    PYTHONPATH: /app/src
+    REPLAY_START_DATE: ${REPLAY_START_DATE:?Set REPLAY_START_DATE in .env}
+    REPLAY_SCHEDULE: ${REPLAY_SCHEDULE:-}
+    PIPELINE_RETRY_SECONDS: ${PIPELINE_RETRY_SECONDS:?Set PIPELINE_RETRY_SECONDS}
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags:ro
+    - airflow-logs:/opt/airflow/logs
+    - ./data/raw:/app/data/raw:ro
+    - ./data/bronze:/app/data/bronze
+    - ./outputs:/app/outputs
+    - ./dbt:/app/dbt
+    - ./config:/app/config:ro
+    - ./dashboard:/app/dashboard:ro
+    - ./src:/app/src:ro
+  depends_on:
+    workspace-init:
+      condition: service_completed_successfully
+    postgres:
+      condition: service_healthy
+  profiles: [airflow]
+
+services:
+  workspace-init:
+    <<: *pipeline
+    entrypoint: [python, scripts/prepare_workspace.py]
+    depends_on: {}
+  postgres:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+    ports: ["127.0.0.1:${POSTGRES_PORT:?Set POSTGRES_PORT}:5432"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  pipeline:
+    <<: *pipeline
+  dashboard:
+    <<: *pipeline
+    entrypoint: [python, -m, credit_warehouse.dashboard_server]
+    ports: ["127.0.0.1:${DASHBOARD_PORT:?Set DASHBOARD_PORT}:${DASHBOARD_CONTAINER_PORT:?Set DASHBOARD_CONTAINER_PORT}"]
+  airflow-init:
+    <<: *airflow
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - >-
+        airflow db migrate &&
+        (airflow users list | grep -qw "$${AIRFLOW_ADMIN_USER}" ||
+        airflow users create --username "$${AIRFLOW_ADMIN_USER}" --password "$${AIRFLOW_ADMIN_PASSWORD}"
+        --firstname Local --lastname Admin --role Admin --email admin@example.invalid)
+  airflow-webserver:
+    <<: *airflow
+    command: webserver
+    ports: ["127.0.0.1:${AIRFLOW_PORT:?Set AIRFLOW_PORT}:8080"]
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+  airflow-scheduler:
+    <<: *airflow
+    command: scheduler
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-data:
+  airflow-logs:

@@ -1,0 +1,45 @@
+# Local configuration, keys and developer tooling
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+build/
+dist/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Input, intermediate records, model artifacts and runtime state
+/data/*
+!/data/README.md
+/outputs/
+*.csv
+*.parquet
+*.joblib
+*.pkl
+*.sqlite*
+*.log
+/dbt/target/
+/dbt/logs/
+/dbt/dbt_packages/
+/dbt/.user.yml
+/airflow/logs/
+
+# Personal study notes
+/docs/hoc_tap/
+/docs/CV.md
+/docs/portfolio.md
+*.doc
+*.docx
+~$*
