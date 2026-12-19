@@ -10,10 +10,10 @@ A batch pipeline that turns five Home Credit source groups into **one versioned 
 
 ## What the pipeline checks
 
-- **Join grain.** A person, a previous application and a credit record can all repeat for one case. dbt aggregates each history separately before joining it to the application. The Gold key is `(dataset, case_id, feature_version)`.
-- **Time boundaries.** Silver checks event and snapshot dates against the decision date. It also checks source availability when present. Each rejected observation has a reason. Labels stay outside the scoring inputs.
-- **Repeatable runs.** Source hashes and a batch manifest identify the input. PostgreSQL loads each batch in one transaction. Changed cases are rebuilt from their complete snapshots, so a removed child row can change an aggregate. Scanning and hashing CSV files still costs I/O.
-- **Traceable scores.** Predictions record the model version and feature lineage. The [SQL walkthrough](docs/demo_queries.sql) selects an application dynamically and reconciles its history with the mart.
+- **Join grain:** A person, a previous application and a credit record can all repeat for one case. dbt aggregates each history separately before joining it to the application. The Gold key is `(dataset, case_id, feature_version)`.
+- **Time boundaries:** Silver checks event and snapshot dates against the decision date. It also checks source availability when present. Each rejected observation has a reason. Labels stay outside the scoring inputs.
+- **Repeatable runs:** Source hashes and a batch manifest identify the input. PostgreSQL loads each batch in one transaction. Changed cases are rebuilt from their complete snapshots, so a removed child row can change an aggregate. Scanning and hashing CSV files still costs I/O.
+- **Traceable scores:** Predictions record the model version and feature lineage. The [SQL walkthrough](docs/demo_queries.sql) selects an application dynamically and reconciles its history with the mart.
 
 ```mermaid
 flowchart LR
