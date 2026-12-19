@@ -1,6 +1,5 @@
 # Credit Risk Data Warehouse & Feature Pipeline
 
-[![CI](https://github.com/nhungnt795/credit-risk-data-warehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/nhungnt795/credit-risk-data-warehouse/actions/workflows/ci.yml)
 
 A batch pipeline that turns five Home Credit source groups into **one versioned feature row per loan application**. Python ingests the same cohort across the source files, PostgreSQL stores the snapshots, and dbt builds and tests the feature mart. Airflow runs historical replays with a frozen scoring model.
 
